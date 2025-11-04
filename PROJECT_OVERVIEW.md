@@ -2,250 +2,401 @@
 
 ## 🎯 프로젝트 목표
 
-현대인의 짧은 틈새 시간(1~5분)을 활용하여 즉각적인 정신적 회복을 돕고, 게이미피케이션을 통해 명상 습관의 지속성을 높이는 마이크로 명상 앱
+현대인의 짧은 틈새 시간(1~5분)을 활용하여 즉각적인 정신적 회복을 돕고, 게이미피케이션 및 인터랙티브 요소를 통해 명상 습관의 지속성을 높이는 마이크로 명상 모바일 앱 개발
 
-## 📊 핵심 기능 매트릭스
-
-| 기능 카테고리 | 주요 기능 | 구현 상태 | 화면 |
-|------------|---------|---------|-----|
-| **인증** | 이메일 로그인 | ✅ 완료 | LoginScreen |
-| | 회원가입 | ✅ 완료 | SignUpScreen |
-| | 온보딩 | ✅ 완료 | OnboardingScreen |
-| | 소셜 로그인 | 🔄 부분 구현 | LoginScreen |
-| **명상** | Quick Session | ✅ 완료 | HomeScreen |
-| | 세션 실행 | ✅ 완료 | MeditationSessionScreen |
-| | 호흡 가이드 | ✅ 완료 | MeditationSessionScreen |
-| | 햅틱 피드백 | ✅ 완료 | MeditationSessionScreen |
-| | 상황 태그 | ✅ 완료 | HomeScreen |
-| **게이미피케이션** | 포인트 시스템 | ✅ 완료 | HomeScreen |
-| | 레벨 시스템 | ✅ 완료 | HomeScreen, ProfileScreen |
-| | 스킬 트리 | ✅ 완료 | ZenGardenScreen |
-| | 퀘스트 | 🔄 부분 구현 | HomeScreen |
-| **시각화** | Zen Garden | ✅ 완료 | ZenGardenScreen |
-| | 정원 아이템 | ✅ 완료 | ZenGardenScreen |
-| **분석** | 통계 대시보드 | ✅ 완료 | StatsScreen |
-| | 그래프 시각화 | ✅ 완료 | StatsScreen |
-| **프로필** | 사용자 정보 | ✅ 완료 | ProfileScreen |
-| | 설정 메뉴 | ✅ 완료 | ProfileScreen |
-| **프리미엄** | 구독 UI | 🔄 부분 구현 | ProfileScreen, StatsScreen |
-| **B2B** | 팀 관리 | ❌ 미구현 | - |
-
-## 🏗️ 기술 스택
+## 📱 기술 스택
 
 ### Frontend
-- **React Native** - 크로스 플랫폼 모바일 프레임워크
-- **Expo** - 개발 및 빌드 플랫폼
-- **React Navigation** - 네비게이션
-- **React Native Paper** - UI 컴포넌트 라이브러리
-- **Expo Haptics** - 햅틱 피드백
-- **React Native Vector Icons** - 아이콘
+- **React Native**: 크로스 플랫폼 모바일 앱 개발
+- **Expo**: 개발 및 배포 플랫폼
+- **React Navigation**: 화면 네비게이션
+- **Expo Haptics**: 햅틱 피드백
+- **Expo Linear Gradient**: 그라디언트 UI
 
-### Backend
-- **Firebase Authentication** - 사용자 인증
-- **Cloud Firestore** - NoSQL 데이터베이스
-- **Firebase Storage** - 파일 저장 (향후)
-- **Cloud Functions** - 서버리스 함수 (향후)
+### Backend & Services
+- **Firebase Authentication**: 사용자 인증
+- **Cloud Firestore**: NoSQL 데이터베이스
+- **Firebase SDK**: 클라이언트 SDK
 
-### 개발 도구
-- **Git** - 버전 관리
-- **npm** - 패키지 관리
-- **ESLint** - 코드 품질
-- **Prettier** - 코드 포맷팅
+### State Management
+- **React Context API**: 전역 상태 관리 (인증, 사용자 프로필)
 
-## 📱 화면 구조
+## 🏗️ 아키텍처
+
+### 앱 구조
 
 ```
-App (Root)
+MOMENTUM App
 │
-├── AuthNavigator (로그인 전)
-│   ├── LoginScreen (로그인)
-│   ├── SignUpScreen (회원가입)
-│   └── OnboardingScreen (온보딩)
+├── Authentication Layer
+│   ├── AuthContext (전역 인증 상태)
+│   └── Firebase Auth (이메일/소셜 로그인)
 │
-└── MainNavigator (로그인 후)
-    ├── HomeStack
-    │   ├── HomeScreen (홈)
-    │   └── MeditationSessionScreen (명상 세션)
-    │
-    ├── ZenGardenScreen (젠 가든)
-    │   ├── 정원 뷰
-    │   └── 스킬 트리 뷰
-    │
-    └── ProfileStack
-        ├── ProfileScreen (프로필)
-        └── StatsScreen (통계)
+├── Navigation Layer
+│   ├── AuthNavigator (비인증 화면)
+│   │   ├── Onboarding
+│   │   ├── Login
+│   │   └── SignUp
+│   │
+│   └── MainNavigator (인증된 사용자 화면)
+│       ├── Home
+│       ├── MeditationSession
+│       ├── ZenGarden
+│       ├── Stats
+│       └── Profile
+│
+├── Data Layer
+│   ├── Firestore (사용자 데이터)
+│   └── Local State (세션 상태)
+│
+└── Presentation Layer
+    ├── Screens (화면 컴포넌트)
+    ├── Theme (디자인 시스템)
+    └── Utils (유틸리티 함수)
+```
+
+### 데이터 플로우
+
+```
+User Action
+    ↓
+Component/Screen
+    ↓
+Context/Service
+    ↓
+Firebase API
+    ↓
+Firestore Database
+    ↓
+Real-time Updates
+    ↓
+UI Updates
+```
+
+## 📊 데이터 모델
+
+### User Collection (`users/{userId}`)
+
+```typescript
+interface User {
+  // 기본 정보
+  email: string;
+  nickname: string;
+  createdAt: string;
+  
+  // 온보딩 정보
+  stressLevel: number;          // 1-5
+  hasMeditationExperience: boolean;
+  
+  // 게이미피케이션
+  momentumPoints: number;
+  level: number;
+  totalSessions: number;
+  totalMeditationTime: number;  // 분 단위
+  
+  // 스킬 트리
+  skills: {
+    focus: number;     // 0-3
+    calm: number;      // 0-3
+    recovery: number;  // 0-3
+  };
+  
+  // Zen Garden
+  zenGardenItems: Array<{
+    id: string;
+    name: string;
+    emoji: string;
+    cost: number;
+  }>;
+}
+```
+
+### Sessions Subcollection (확장 가능)
+
+```typescript
+interface Session {
+  id: string;
+  userId: string;
+  duration: number;          // 분
+  completedAt: string;
+  breathAccuracy: number;    // 0-100
+  pointsEarned: number;
+  tag?: string;             // 세션 태그
+  emotions?: string[];      // 선택한 감정들
+}
 ```
 
 ## 🎨 디자인 시스템
 
-### 컬러 팔레트
-```
-Primary   : #6B4FA0 (보라색) - 명상, 마음챙김
-Secondary : #8BC6EC (하늘색) - 평온함
-Tertiary  : #B8E6D5 (민트색) - 회복, 성장
-Accent    : #FFB6C1 (핑크색) - 따뜻함
+### 컬러 시스템 (초록색 기반)
+
+```javascript
+colors: {
+  // Primary (메인 초록색)
+  primary: '#2d8659',
+  primaryLight: '#3fa872',
+  primaryDark: '#1f5d3d',
+  primaryGlow: 'rgba(45, 134, 89, 0.3)',
+  
+  // Background (다크 그린 톤)
+  background: '#0f1f0f',
+  backgroundLight: '#1a2f1a',
+  backgroundCard: '#1e3a1e',
+  
+  // Text
+  text: '#e8f5e9',
+  textSecondary: '#a5d6a7',
+  textMuted: '#66bb6a',
+  
+  // Zen Garden 특화 컬러
+  zenGreen: '#8bc34a',
+  zenStone: '#78909c',
+  zenWater: '#4dd0e1',
+  zenSand: '#bcaaa4',
+}
 ```
 
 ### 타이포그래피
-- 헤더: 24-32px, Bold
-- 본문: 14-16px, Regular
-- 캡션: 12px, Regular
 
-### 컴포넌트
-- Card: 둥근 모서리 (8px), 그림자
-- Button: 높이 48px, 둥근 모서리 (12px)
-- Input: 아웃라인 스타일
-
-## 💾 데이터 모델
-
-### User (users 컬렉션)
 ```javascript
-{
-  uid: string,
-  email: string,
-  nickname: string,
-  createdAt: timestamp,
-  momentumPoints: number,
-  level: number,
-  totalMeditationTime: number,
-  meditationCount: number,
-  skills: {
-    focus: number,
-    calm: number,
-    recovery: number
-  },
-  isPremium: boolean,
-  onboarding: {
-    stressLevel: 'low' | 'medium' | 'high',
-    experience: 'beginner' | 'intermediate' | 'advanced'
-  }
+typography: {
+  h1: { fontSize: 32, fontWeight: 'bold' },
+  h2: { fontSize: 28, fontWeight: 'bold' },
+  h3: { fontSize: 24, fontWeight: '600' },
+  h4: { fontSize: 20, fontWeight: '600' },
+  body: { fontSize: 16 },
+  bodySecondary: { fontSize: 14 },
+  caption: { fontSize: 12 },
 }
 ```
 
-### Session (sessions 컬렉션)
+### 간격 시스템
+
 ```javascript
-{
-  userId: string,
-  duration: number,
-  tag: string | null,
-  focusScore: number,
-  pointsEarned: number,
-  completedAt: timestamp
+spacing: {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
 }
 ```
 
-## 🔐 보안
+## 🔑 핵심 기능 구현
+
+### 1. 인증 시스템
+
+**사용 기술**: Firebase Authentication, React Context
+
+**플로우**:
+1. 사용자가 이메일/비밀번호 입력
+2. Firebase Auth로 인증 요청
+3. 성공 시 Firestore에 사용자 프로필 생성
+4. AuthContext가 전역 상태 업데이트
+5. MainNavigator로 자동 전환
+
+### 2. 명상 세션
+
+**사용 기술**: React Animated API, Expo Haptics
+
+**주요 로직**:
+```javascript
+// 호흡 사이클 (16초)
+breathingCycle = {
+  inhale: 4.8초,    // 30% - 들숨
+  holdIn: 3.2초,    // 20% - 숨 참기
+  exhale: 4.8초,    // 30% - 날숨
+  holdOut: 3.2초,   // 20% - 숨 참기
+}
+
+// 애니메이션
+- 원 크기: 0.5 ↔ 1.0 scale
+- 투명도: 0.6 ↔ 1.0 opacity
+- 햅틱: 각 phase 시작 시 진동
+```
+
+### 3. 포인트 시스템
+
+**계산 로직**:
+```javascript
+// 기본 포인트 = 시간 × 10
+basePoints = duration * 10;
+
+// 정확도 보너스 (호흡 일치율)
+accuracyBonus = (breathAccuracy / 100) * duration * 5;
+
+// 총 획득 포인트
+totalPoints = basePoints + accuracyBonus;
+
+// 레벨 계산
+level = floor(sqrt(totalPoints / 50)) + 1;
+```
+
+### 4. Zen Garden
+
+**아이템 시스템**:
+- 포인트로 아이템 구매
+- Firestore에 구매 내역 저장
+- 실시간으로 정원에 반영
+
+**아이템 종류**:
+- 식물: 나무, 꽃 (20-100 포인트)
+- 구조물: 돌, 등불, 벤치 (15-80 포인트)
+- 특수: 연못, 다리 (120-150 포인트)
+
+## 📱 화면별 상세
+
+### Onboarding Screen
+- 앱 소개 및 주요 기능 설명
+- 그라디언트 배경
+- 3개 주요 기능 카드
+
+### Login/SignUp Screen
+- 이메일/비밀번호 입력
+- Firebase Auth 연동
+- 3단계 회원가입 프로세스
+
+### Home Screen
+- 사용자 정보 카드 (레벨, 포인트)
+- Quick Session 선택 (1/3/5분)
+- 상황별 명상 태그
+- 통계 미리보기
+
+### Meditation Session Screen
+- 준비 화면 → 세션 진행 → 완료 모달
+- 실시간 호흡 원 애니메이션
+- 타이머 및 phase 안내
+- 햅틱 피드백
+- 완료 시 감정 태그 선택
+
+### Zen Garden Screen
+- 사용자의 정원 표시
+- 아이템 배치 시각화
+- 상점 모달 (아이템 구매)
+- 포인트 잔액 표시
+
+### Stats Screen
+- 전체 통계 카드
+- 스킬 트리 진행도
+- 주간 활동 그래프
+- 달성 현황 (업적)
+
+### Profile Screen
+- 프로필 헤더
+- 통계 요약
+- 설정 메뉴
+- 로그아웃
+
+## 🔐 보안 고려사항
 
 ### Firebase Security Rules
-- 사용자는 자신의 데이터만 읽기/쓰기 가능
-- 세션 데이터는 본인만 접근 가능
-- 공개 프로필은 모든 인증 사용자가 읽기 가능
+- 사용자는 본인 데이터만 접근 가능
+- 인증된 사용자만 Firestore 읽기/쓰기
+- 민감한 정보는 서버 사이드 검증
 
-### 인증
-- 이메일/비밀번호 최소 6자
-- Firebase Authentication 사용
-- 토큰 기반 인증
+### 데이터 보호
+- 비밀번호는 Firebase Auth에서 암호화
+- API 키는 환경 변수로 관리 (.gitignore)
+- HTTPS 통신 (Firebase 기본)
 
-## 📈 성장 시스템
+## 🚀 성능 최적화
 
-### 레벨 시스템
-- 100 MP = 1 레벨
-- 레벨업 시 축하 애니메이션
-- 레벨에 따라 정원 아이템 잠금 해제
+### 렌더링 최적화
+- React.memo로 불필요한 리렌더링 방지
+- Context 분리 (Auth, UserProfile)
+- FlatList 가상화
 
-### 포인트 획득
-- 기본: 명상 시간 * 10 MP
-- 보너스: 집중도에 따라 최대 +5 MP
-- 퀘스트 완료: +50 MP
+### 데이터 최적화
+- Firestore 쿼리 최소화
+- 로컬 캐싱 (AsyncStorage)
+- Lazy loading
 
-### 스킬 트리
-- 집중 (Focus): 생산성 향상
-- 평온 (Calm): 스트레스 감소
-- 회복 (Recovery): 에너지 충전
-- 각 스킬 최대 5레벨
+### 애니메이션 최적화
+- useNativeDriver 사용
+- 60fps 유지
+- 부드러운 transition
 
-## 🎮 게이미피케이션 요소
+## 📈 확장 가능성
 
-1. **즉각적 보상**
-   - 세션 완료 시 포인트 획득
-   - 레벨업 애니메이션
-   - 햅틱 피드백
+### 단기 확장 (v1.1)
+- [ ] 알림 시스템 (리마인더)
+- [ ] 소셜 로그인 (Google, Apple)
+- [ ] 더 많은 명상 콘텐츠
+- [ ] 음악/사운드 추가
 
-2. **시각적 성장**
-   - Zen Garden 확장
-   - 스킬 트리 성장
-   - 프로그레스 바
-
-3. **목표 설정**
-   - 일일/주간 퀘스트
-   - 연속 스트릭
-   - 업적 시스템 (향후)
-
-4. **사회적 요소**
-   - 팀 챌린지 (B2B, 향후)
-   - 리더보드 (향후)
-
-## 🚀 개발 로드맵
-
-### Phase 1: MVP (현재 - ✅ 완료)
-- [x] 기본 인증 시스템
-- [x] 명상 세션 기능
-- [x] 게이미피케이션 기본
-- [x] Zen Garden 기본
-- [x] 통계 대시보드
-
-### Phase 2: 고도화 (다음 단계)
-- [ ] 소셜 로그인 완전 구현
-- [ ] 오디오 가이드 추가
-- [ ] 마이크 기반 호흡 감지
-- [ ] 구독 결제 시스템
-- [ ] 푸시 알림
-
-### Phase 3: 확장 (미래)
+### 중기 확장 (v2.0)
+- [ ] 프리미엄 구독 시스템
+- [ ] 고급 통계 및 분석
+- [ ] 커뮤니티 기능
 - [ ] B2B 팀 관리 기능
-- [ ] 콘텐츠 라이브러리 확장
-- [ ] AI 기반 개인화
+
+### 장기 확장 (v3.0)
+- [ ] AI 추천 시스템
+- [ ] 웨어러블 디바이스 연동
+- [ ] 오프라인 모드
 - [ ] 다국어 지원
-- [ ] 애플 워치 연동
 
-## 📊 성능 목표
+## 🧪 테스트 전략
 
-- 세션 시작 로딩: < 2초
-- 호흡 피드백 반응: < 0.1초
-- 앱 초기 로딩: < 3초
-- 부드러운 애니메이션: 60fps
+### 단위 테스트
+- 유틸리티 함수 (계산 로직)
+- Context providers
+- 커스텀 hooks
 
-## 🧪 테스트 시나리오
+### 통합 테스트
+- Firebase 연동
+- 인증 플로우
+- 데이터 CRUD
 
-1. **회원가입 플로우**
-   - 이메일/비밀번호 입력
-   - 온보딩 설문
-   - 홈 화면 진입
+### E2E 테스트
+- 사용자 여정 시나리오
+- 회원가입 → 세션 → 통계 플로우
 
-2. **명상 세션**
-   - 시간 선택 (1/3/5분)
-   - 태그 선택
-   - 세션 진행
-   - 완료 및 포인트 획득
+## 📚 개발 가이드라인
 
-3. **레벨업**
-   - 여러 세션 완료
-   - 100 MP 도달
-   - 레벨업 확인
+### 코드 스타일
+- ESLint + Prettier
+- 함수형 컴포넌트 사용
+- Hooks 패턴
 
-4. **Zen Garden**
-   - 레벨에 따른 아이템 잠금 해제
-   - 스킬 업그레이드
+### 커밋 컨벤션
+```
+feat: 새로운 기능 추가
+fix: 버그 수정
+docs: 문서 수정
+style: 코드 포맷팅
+refactor: 코드 리팩토링
+test: 테스트 추가
+chore: 빌드, 설정 변경
+```
 
-## 📞 지원
+### 브랜치 전략
+```
+main         (프로덕션)
+develop      (개발)
+feature/*    (기능 개발)
+hotfix/*     (긴급 수정)
+```
 
-문제가 발생하거나 제안 사항이 있으면:
-- GitHub Issues 등록
-- 개발팀 연락
+## 🔄 업데이트 로그
+
+### v1.0.0 (2025.11.02)
+- ✅ 초기 프로토타입 완성
+- ✅ 기본 인증 시스템
+- ✅ 명상 세션 기능
+- ✅ Zen Garden 기능
+- ✅ 통계 화면
+- ✅ 프로필 관리
+
+## 📞 지원 및 문의
+
+- GitHub Issues: 버그 리포트 및 기능 제안
+- 문서: [README.md](./README.md)
+- 빠른 시작: [QUICK_START.md](./QUICK_START.md)
+- 설정 가이드: [SETUP_GUIDE.md](./SETUP_GUIDE.md)
 
 ---
 
-**프로젝트 버전**: 1.0.0  
-**마지막 업데이트**: 2025.11.04  
-**개발 상태**: MVP 완료, 프로토타입 단계
+이 프로젝트는 사용자의 정신 건강과 웰빙을 위해 지속적으로 발전해 나갈 것입니다.
 

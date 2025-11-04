@@ -1,25 +1,42 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, initializeAuth, getReactNativePersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Firebase 설정 - firebase-config.js 파일을 생성하여 설정을 입력해주세요
+// Firebase 설정을 임포트합니다
+// 실제 사용 시 firebase-config.js 파일을 생성해야 합니다
 let firebaseConfig;
 try {
-  const config = require('../../firebase-config');
-  firebaseConfig = config.firebaseConfig;
+  firebaseConfig = require('../../firebase-config').firebaseConfig;
 } catch (error) {
-  console.warn('Firebase config not found. Using example config.');
+  // 개발/테스트용 기본 설정
+  console.warn('Firebase config not found, using demo config');
   firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "demo-api-key",
+    authDomain: "demo.firebaseapp.com",
+    projectId: "demo-project",
+    storageBucket: "demo.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "demo-app-id"
   };
 }
 
+// Firebase 초기화
 const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+
+// Auth 초기화 (React Native용 persistence 사용)
+let auth;
+try {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage)
+  });
+} catch (error) {
+  auth = getAuth(app);
+}
+
+// Firestore 초기화
+const db = getFirestore(app);
+
+export { auth, db };
+export default app;
 

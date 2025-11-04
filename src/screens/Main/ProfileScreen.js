@@ -1,45 +1,22 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React from 'react';
 import {
   View,
-  StyleSheet,
-  ScrollView,
+  Text,
   TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
   Alert,
 } from 'react-native';
-import { Text, Card, Button, Avatar, Divider } from 'react-native-paper';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../../services/firebase';
-import { AuthContext } from '../../contexts/AuthContext';
-import { colors } from '../../styles/theme';
-import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useAuth } from '../../contexts/AuthContext';
+import { colors, spacing, typography, borderRadius, shadows } from '../../styles/theme';
+import { calculateLevel } from '../../utils/meditationHelpers';
 
-export default function ProfileScreen({ navigation }) {
-  const [userData, setUserData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const { setUser } = useContext(AuthContext);
+const ProfileScreen = () => {
+  const { user, userProfile, logout } = useAuth();
 
-  useEffect(() => {
-    loadUserData();
-  }, []);
-
-  const loadUserData = async () => {
-    try {
-      const user = auth.currentUser;
-      if (user) {
-        const docRef = doc(db, 'users', user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setUserData({ ...docSnap.data(), email: user.email });
-        }
-      }
-    } catch (error) {
-      console.error('Error loading user data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const level = userProfile ? calculateLevel(userProfile.momentumPoints || 0) : 1;
 
   const handleLogout = () => {
     Alert.alert(
@@ -52,8 +29,7 @@ export default function ProfileScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              await signOut(auth);
-              setUser(null);
+              await logout();
             } catch (error) {
               console.error('Logout error:', error);
             }
@@ -63,260 +39,307 @@ export default function ProfileScreen({ navigation }) {
     );
   };
 
-  const handleNavigation = (screen) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.navigate(screen);
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <Text>로딩 중...</Text>
-      </View>
-    );
-  }
-
-  const isPremium = userData?.isPremium || false;
-
   return (
-    <ScrollView style={styles.container}>
-      {/* 헤더 */}
-      <View style={styles.header}>
-        <Avatar.Text
-          size={80}
-          label={userData?.nickname?.substring(0, 2) || 'UN'}
-          style={styles.avatar}
-        />
-        <Text style={styles.nickname}>{userData?.nickname || '사용자'}</Text>
-        <Text style={styles.email}>{userData?.email}</Text>
-        
-        {isPremium ? (
-          <View style={styles.premiumBadge}>
-            <Icon name="crown" size={16} color={colors.warning} />
-            <Text style={styles.premiumText}>Premium</Text>
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* 프로필 헤더 */}
+        <View style={styles.profileHeader}>
+          <LinearGradient
+            colors={[colors.primary, colors.primaryLight]}
+            style={styles.profileGradient}
+          >
+            <View style={styles.avatarContainer}>
+              <Text style={styles.avatarEmoji}>🧘</Text>
+            </View>
+            <Text style={styles.profileName}>{userProfile?.nickname || 'User'}</Text>
+            <Text style={styles.profileEmail}>{user?.email}</Text>
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelBadgeText}>Level {level}</Text>
+            </View>
+          </LinearGradient>
+        </View>
+
+        {/* 통계 카드들 */}
+        <View style={styles.statsGrid}>
+          <StatCard
+            label="총 세션"
+            value={userProfile?.totalSessions || 0}
+            emoji="🧘"
+          />
+          <StatCard
+            label="총 시간"
+            value={`${userProfile?.totalMeditationTime || 0}분`}
+            emoji="⏱️"
+          />
+          <StatCard
+            label="포인트"
+            value={userProfile?.momentumPoints || 0}
+            emoji="⭐"
+          />
+          <StatCard
+            label="레벨"
+            value={level}
+            emoji="🏆"
+          />
+        </View>
+
+        {/* 설정 섹션 */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>계정</Text>
+          <View style={styles.settingsList}>
+            <SettingItem
+              icon="👤"
+              label="프로필 편집"
+              onPress={() => Alert.alert('알림', '개발 중인 기능입니다.')}
+            />
+            <SettingItem
+              icon="🔔"
+              label="알림 설정"
+              onPress={() => Alert.alert('알림', '개발 중인 기능입니다.')}
+            />
+            <SettingItem
+              icon="🎯"
+              label="목표 설정"
+              onPress={() => Alert.alert('알림', '개발 중인 기능입니다.')}
+            />
           </View>
-        ) : (
-          <TouchableOpacity style={styles.upgradeButton}>
-            <Text style={styles.upgradeButtonText}>Premium으로 업그레이드</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+        </View>
 
-      {/* 통계 카드 */}
-      <Card style={styles.statsCard}>
-        <Card.Content>
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{userData?.level || 1}</Text>
-              <Text style={styles.statLabel}>레벨</Text>
-            </View>
-            <Divider style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{userData?.meditationCount || 0}</Text>
-              <Text style={styles.statLabel}>명상 횟수</Text>
-            </View>
-            <Divider style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{userData?.totalMeditationTime || 0}분</Text>
-              <Text style={styles.statLabel}>총 시간</Text>
-            </View>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>앱 정보</Text>
+          <View style={styles.settingsList}>
+            <SettingItem
+              icon="💎"
+              label="프리미엄 구독"
+              badge="Premium"
+              onPress={() => Alert.alert('알림', '개발 중인 기능입니다.')}
+            />
+            <SettingItem
+              icon="📖"
+              label="사용 가이드"
+              onPress={() => Alert.alert('알림', '개발 중인 기능입니다.')}
+            />
+            <SettingItem
+              icon="❓"
+              label="도움말 & FAQ"
+              onPress={() => Alert.alert('알림', '개발 중인 기능입니다.')}
+            />
+            <SettingItem
+              icon="ℹ️"
+              label="앱 정보"
+              onPress={() => Alert.alert('MOMENTUM', 'Version 1.0.0\n\n틈새 시간을 회복의 시간으로')}
+            />
           </View>
-        </Card.Content>
-      </Card>
+        </View>
 
-      {/* 메뉴 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>나의 활동</Text>
-        
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() => handleNavigation('Stats')}
-        >
-          <Icon name="chart-line" size={24} color={colors.primary} />
-          <Text style={styles.menuText}>통계 및 분석</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem}>
-          <Icon name="trophy" size={24} color={colors.warning} />
-          <Text style={styles.menuText}>업적 및 배지</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem}>
-          <Icon name="history" size={24} color={colors.secondary} />
-          <Text style={styles.menuText}>명상 기록</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>설정</Text>
-        
-        <TouchableOpacity style={styles.menuItem}>
-          <Icon name="account-edit" size={24} color={colors.darkGray} />
-          <Text style={styles.menuText}>프로필 편집</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem}>
-          <Icon name="bell-outline" size={24} color={colors.darkGray} />
-          <Text style={styles.menuText}>알림 설정</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem}>
-          <Icon name="shield-check" size={24} color={colors.darkGray} />
-          <Text style={styles.menuText}>개인정보 보호</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem}>
-          <Icon name="help-circle-outline" size={24} color={colors.darkGray} />
-          <Text style={styles.menuText}>도움말 및 지원</Text>
-          <Icon name="chevron-right" size={24} color={colors.gray} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.section}>
+        {/* 로그아웃 버튼 */}
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleLogout}
         >
-          <Icon name="logout" size={24} color={colors.error} />
-          <Text style={styles.logoutText}>로그아웃</Text>
+          <Text style={styles.logoutButtonText}>로그아웃</Text>
         </TouchableOpacity>
-      </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>MOMENTUM v1.0.0</Text>
-        <Text style={styles.footerText}>© 2025 Project MOMENTUM</Text>
-      </View>
-    </ScrollView>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            MOMENTUM v1.0.0
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
-}
+};
+
+const StatCard = ({ label, value, emoji }) => (
+  <View style={styles.statCard}>
+    <Text style={styles.statCardEmoji}>{emoji}</Text>
+    <Text style={styles.statCardValue}>{value}</Text>
+    <Text style={styles.statCardLabel}>{label}</Text>
+  </View>
+);
+
+const SettingItem = ({ icon, label, badge, onPress }) => (
+  <TouchableOpacity style={styles.settingItem} onPress={onPress}>
+    <View style={styles.settingItemLeft}>
+      <Text style={styles.settingItemIcon}>{icon}</Text>
+      <Text style={styles.settingItemLabel}>{label}</Text>
+    </View>
+    <View style={styles.settingItemRight}>
+      {badge && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge}</Text>
+        </View>
+      )}
+      <Text style={styles.settingItemArrow}>›</Text>
+    </View>
+  </TouchableOpacity>
+);
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.lightGray,
+    backgroundColor: colors.background,
   },
-  header: {
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    padding: 30,
-    paddingTop: 60,
-  },
-  avatar: {
-    backgroundColor: colors.primary,
-    marginBottom: 15,
-  },
-  nickname: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: colors.darkGray,
-    marginBottom: 5,
-  },
-  email: {
-    fontSize: 14,
-    color: colors.gray,
-    marginBottom: 15,
-  },
-  premiumBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.lightGray,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  premiumText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.warning,
-    marginLeft: 5,
-  },
-  upgradeButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  upgradeButtonText: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  statsCard: {
-    margin: 20,
-    backgroundColor: colors.white,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-  },
-  statItem: {
-    alignItems: 'center',
+  scrollView: {
     flex: 1,
   },
-  statValue: {
-    fontSize: 24,
+  profileHeader: {
+    margin: spacing.lg,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+    ...shadows.large,
+  },
+  profileGradient: {
+    padding: spacing.xl,
+    alignItems: 'center',
+  },
+  avatarContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: colors.primaryGlow,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 4,
+    borderColor: colors.white,
+    marginBottom: spacing.md,
+  },
+  avatarEmoji: {
+    fontSize: 50,
+  },
+  profileName: {
+    fontSize: 28,
     fontWeight: 'bold',
+    color: colors.white,
+    marginBottom: spacing.xs,
+  },
+  profileEmail: {
+    fontSize: 14,
+    color: colors.white,
+    opacity: 0.9,
+  },
+  levelBadge: {
+    marginTop: spacing.md,
+    backgroundColor: colors.white,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+  },
+  levelBadgeText: {
     color: colors.primary,
-    marginBottom: 5,
+    fontWeight: 'bold',
+    fontSize: 16,
   },
-  statLabel: {
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: colors.backgroundCard,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    alignItems: 'center',
+  },
+  statCardEmoji: {
+    fontSize: 32,
+    marginBottom: spacing.sm,
+  },
+  statCardValue: {
+    ...typography.h3,
+    fontSize: 24,
+    marginBottom: spacing.xs,
+  },
+  statCardLabel: {
+    ...typography.bodySecondary,
     fontSize: 12,
-    color: colors.gray,
-  },
-  statDivider: {
-    width: 1,
-    height: '100%',
   },
   section: {
-    backgroundColor: colors.white,
-    marginBottom: 20,
-    paddingVertical: 10,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.darkGray,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    ...typography.h4,
+    marginBottom: spacing.md,
   },
-  menuItem: {
+  settingsList: {
+    backgroundColor: colors.backgroundCard,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    overflow: 'hidden',
+  },
+  settingItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.primaryDark,
+  },
+  settingItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-  },
-  menuText: {
     flex: 1,
+  },
+  settingItemIcon: {
+    fontSize: 24,
+    marginRight: spacing.md,
+  },
+  settingItemLabel: {
+    ...typography.body,
     fontSize: 16,
-    color: colors.darkGray,
-    marginLeft: 15,
+  },
+  settingItemRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  badge: {
+    backgroundColor: colors.primary,
+    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    borderRadius: borderRadius.sm,
+    marginRight: spacing.sm,
+  },
+  badgeText: {
+    color: colors.white,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  settingItemArrow: {
+    fontSize: 24,
+    color: colors.textMuted,
   },
   logoutButton: {
-    flexDirection: 'row',
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.xl,
+    backgroundColor: colors.backgroundCard,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 2,
+    borderColor: colors.error,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 15,
   },
-  logoutText: {
-    fontSize: 16,
+  logoutButtonText: {
     color: colors.error,
-    marginLeft: 10,
+    fontSize: 16,
     fontWeight: '600',
   },
   footer: {
     alignItems: 'center',
-    paddingVertical: 30,
+    paddingBottom: spacing.xxl,
   },
   footerText: {
+    ...typography.bodySecondary,
     fontSize: 12,
-    color: colors.gray,
-    marginBottom: 5,
   },
 });
+
+export default ProfileScreen;
 

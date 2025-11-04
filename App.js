@@ -1,41 +1,55 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { Provider as PaperProvider } from 'react-native-paper';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthContext } from './src/contexts/AuthContext';
-import { auth } from './src/services/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { StatusBar } from 'react-native';
+import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import MainNavigator from './src/navigation/MainNavigator';
-import { theme } from './src/styles/theme';
+import { colors } from './src/styles/theme';
 
-export default function App() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+// 로딩 화면
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setLoading(false);
-    });
+const LoadingScreen = () => (
+  <View style={styles.loadingContainer}>
+    <ActivityIndicator size="large" color={colors.primary} />
+    <Text style={styles.loadingText}>MOMENTUM</Text>
+  </View>
+);
 
-    return unsubscribe;
-  }, []);
+const AppContent = () => {
+  const { user, loading } = useAuth();
 
   if (loading) {
-    return null; // 로딩 스크린 추가 가능
+    return <LoadingScreen />;
   }
 
+  return user ? <MainNavigator /> : <AuthNavigator />;
+};
+
+export default function App() {
   return (
-    <SafeAreaProvider>
-      <PaperProvider theme={theme}>
-        <AuthContext.Provider value={{ user, setUser }}>
-          <NavigationContainer>
-            {user ? <MainNavigator /> : <AuthNavigator />}
-          </NavigationContainer>
-        </AuthContext.Provider>
-      </PaperProvider>
-    </SafeAreaProvider>
+    <NavigationContainer>
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: colors.primary,
+    letterSpacing: 2,
+  },
+});
 

@@ -1,82 +1,65 @@
 import React from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
 import HomeScreen from '../screens/Main/HomeScreen';
 import MeditationSessionScreen from '../screens/Main/MeditationSessionScreen';
 import ZenGardenScreen from '../screens/Main/ZenGardenScreen';
-import ProfileScreen from '../screens/Main/ProfileScreen';
 import StatsScreen from '../screens/Main/StatsScreen';
-import { colors } from '../styles/theme';
+import ProfileScreen from '../screens/Main/ProfileScreen';
+import { colors, spacing } from '../styles/theme';
 
-const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
-function HomeStack() {
+const MainNavigator = () => {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="HomeMain" component={HomeScreen} />
-      <Stack.Screen name="MeditationSession" component={MeditationSessionScreen} />
-    </Stack.Navigator>
-  );
-}
-
-function ProfileStack() {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="ProfileMain" component={ProfileScreen} />
-      <Stack.Screen name="Stats" component={StatsScreen} />
-    </Stack.Navigator>
-  );
-}
-
-export default function MainNavigator() {
-  return (
-    <Tab.Navigator
+    <Stack.Navigator
       screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.gray,
-        tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.lightGray,
-          paddingBottom: 5,
-          paddingTop: 5,
-          height: 60,
+        headerStyle: {
+          backgroundColor: colors.backgroundLight,
+          elevation: 0,
+          shadowOpacity: 0,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.primaryDark,
         },
+        headerTintColor: colors.text,
+        headerTitleStyle: {
+          fontWeight: 'bold',
+          fontSize: 20,
+        },
+        cardStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeStack}
-        options={{
-          tabBarLabel: '홈',
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="home" size={size} color={color} />
-          ),
+      <Stack.Screen 
+        name="Home" 
+        component={HomeScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="MeditationSession" 
+        component={MeditationSessionScreen}
+        options={{ 
+          headerShown: false,
+          gestureEnabled: false, // 세션 중 뒤로가기 방지
         }}
       />
-      <Tab.Screen
-        name="ZenGarden"
+      <Stack.Screen 
+        name="ZenGarden" 
         component={ZenGardenScreen}
-        options={{
-          tabBarLabel: '젠 가든',
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="flower" size={size} color={color} />
-          ),
-        }}
+        options={{ title: 'Zen Garden' }}
       />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileStack}
-        options={{
-          tabBarLabel: '프로필',
-          tabBarIcon: ({ color, size }) => (
-            <Icon name="account" size={size} color={color} />
-          ),
-        }}
+      <Stack.Screen 
+        name="Stats" 
+        component={StatsScreen}
+        options={{ title: '통계' }}
       />
-    </Tab.Navigator>
+      <Stack.Screen 
+        name="Profile" 
+        component={ProfileScreen}
+        options={{ title: '프로필' }}
+      />
+    </Stack.Navigator>
   );
-}
+};
+
+export default MainNavigator;
 

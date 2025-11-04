@@ -1,146 +1,188 @@
-import React, { useState, useContext } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
-import { Text, Button, RadioButton, Card } from 'react-native-paper';
-import { doc, updateDoc } from 'firebase/firestore';
-import { auth, db } from '../../services/firebase';
-import { AuthContext } from '../../contexts/AuthContext';
-import { colors } from '../../styles/theme';
+import React from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  Dimensions,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, spacing, typography, borderRadius } from '../../styles/theme';
 
-export default function OnboardingScreen() {
-  const [stressLevel, setStressLevel] = useState('medium');
-  const [experience, setExperience] = useState('beginner');
-  const [loading, setLoading] = useState(false);
-  const { setUser } = useContext(AuthContext);
+const { width } = Dimensions.get('window');
 
-  const handleComplete = async () => {
-    setLoading(true);
-    try {
-      const user = auth.currentUser;
-      if (user) {
-        // Firestore에 온보딩 정보 저장
-        await updateDoc(doc(db, 'users', user.uid), {
-          onboarding: {
-            stressLevel,
-            experience,
-            completedAt: new Date().toISOString(),
-          },
-        });
-        
-        // 사용자 상태 업데이트하여 메인 화면으로 이동
-        setUser(user);
-      }
-    } catch (error) {
-      console.error('Onboarding error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+const OnboardingScreen = ({ navigation }) => {
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={styles.title}>환영합니다! 🌟</Text>
-        <Text style={styles.subtitle}>
-          당신에게 맞는 명상 경험을 제공하기 위해{'\n'}몇 가지 질문에 답해주세요
-        </Text>
-      </View>
-
-      <Card style={styles.card}>
-        <Card.Content>
-          <Text style={styles.questionTitle}>현재 스트레스 정도는?</Text>
-          <RadioButton.Group onValueChange={setStressLevel} value={stressLevel}>
-            <View style={styles.radioItem}>
-              <RadioButton value="low" />
-              <Text>낮음 - 대체로 편안함</Text>
-            </View>
-            <View style={styles.radioItem}>
-              <RadioButton value="medium" />
-              <Text>보통 - 가끔 스트레스 받음</Text>
-            </View>
-            <View style={styles.radioItem}>
-              <RadioButton value="high" />
-              <Text>높음 - 자주 피로하고 긴장됨</Text>
-            </View>
-          </RadioButton.Group>
-        </Card.Content>
-      </Card>
-
-      <Card style={styles.card}>
-        <Card.Content>
-          <Text style={styles.questionTitle}>명상 경험이 있으신가요?</Text>
-          <RadioButton.Group onValueChange={setExperience} value={experience}>
-            <View style={styles.radioItem}>
-              <RadioButton value="beginner" />
-              <Text>초보자 - 처음 시작합니다</Text>
-            </View>
-            <View style={styles.radioItem}>
-              <RadioButton value="intermediate" />
-              <Text>중급 - 가끔 해봤어요</Text>
-            </View>
-            <View style={styles.radioItem}>
-              <RadioButton value="advanced" />
-              <Text>고급 - 꾸준히 하고 있어요</Text>
-            </View>
-          </RadioButton.Group>
-        </Card.Content>
-      </Card>
-
-      <Button
-        mode="contained"
-        onPress={handleComplete}
-        loading={loading}
-        disabled={loading}
-        style={styles.button}
+    <SafeAreaView style={styles.container}>
+      <LinearGradient
+        colors={[colors.background, colors.backgroundLight, colors.primaryDark]}
+        style={styles.gradient}
       >
-        시작하기
-      </Button>
-    </ScrollView>
+        <View style={styles.content}>
+          {/* 로고 영역 */}
+          <View style={styles.logoSection}>
+            <View style={styles.logoCircle}>
+              <Text style={styles.logoEmoji}>🧘</Text>
+            </View>
+            <Text style={styles.title}>MOMENTUM</Text>
+            <Text style={styles.subtitle}>틈새 시간을 회복의 시간으로</Text>
+          </View>
+
+          {/* 기능 소개 */}
+          <View style={styles.featuresSection}>
+            <FeatureItem 
+              emoji="⚡" 
+              title="1~5분 마이크로 명상"
+              description="짧은 시간, 최대 효과"
+            />
+            <FeatureItem 
+              emoji="🎯" 
+              title="실시간 호흡 피드백"
+              description="인터랙티브 명상 경험"
+            />
+            <FeatureItem 
+              emoji="🌳" 
+              title="성장하는 Zen Garden"
+              description="마음의 변화를 시각화"
+            />
+          </View>
+
+          {/* 버튼 영역 */}
+          <View style={styles.buttonSection}>
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={() => navigation.navigate('SignUp')}
+            >
+              <LinearGradient
+                colors={[colors.primary, colors.primaryLight]}
+                style={styles.buttonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <Text style={styles.primaryButtonText}>시작하기</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() => navigation.navigate('Login')}
+            >
+              <Text style={styles.secondaryButtonText}>이미 계정이 있어요</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </LinearGradient>
+    </SafeAreaView>
   );
-}
+};
+
+const FeatureItem = ({ emoji, title, description }) => (
+  <View style={styles.featureItem}>
+    <Text style={styles.featureEmoji}>{emoji}</Text>
+    <View style={styles.featureText}>
+      <Text style={styles.featureTitle}>{title}</Text>
+      <Text style={styles.featureDescription}>{description}</Text>
+    </View>
+  </View>
+);
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.lightGray,
+    backgroundColor: colors.background,
+  },
+  gradient: {
+    flex: 1,
   },
   content: {
-    padding: 20,
-    paddingTop: 60,
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    justifyContent: 'space-between',
+    paddingVertical: spacing.xxl,
   },
-  header: {
+  logoSection: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginTop: spacing.xxl,
+  },
+  logoCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: colors.primaryGlow,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: colors.primary,
+  },
+  logoEmoji: {
+    fontSize: 60,
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    ...typography.h1,
+    fontSize: 36,
+    marginTop: spacing.lg,
+    letterSpacing: 3,
     color: colors.primary,
-    marginBottom: 10,
   },
   subtitle: {
+    ...typography.bodySecondary,
+    marginTop: spacing.sm,
     fontSize: 16,
-    color: colors.darkGray,
-    textAlign: 'center',
-    lineHeight: 24,
   },
-  card: {
-    marginBottom: 20,
-    backgroundColor: colors.white,
+  featuresSection: {
+    gap: spacing.lg,
   },
-  questionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.darkGray,
-    marginBottom: 15,
-  },
-  radioItem: {
+  featureItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    backgroundColor: colors.backgroundCard,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
   },
-  button: {
-    marginTop: 20,
-    marginBottom: 40,
+  featureEmoji: {
+    fontSize: 36,
+    marginRight: spacing.md,
+  },
+  featureText: {
+    flex: 1,
+  },
+  featureTitle: {
+    ...typography.h4,
+    fontSize: 18,
+    marginBottom: spacing.xs,
+  },
+  featureDescription: {
+    ...typography.bodySecondary,
+    fontSize: 14,
+  },
+  buttonSection: {
+    gap: spacing.md,
+  },
+  primaryButton: {
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+  },
+  buttonGradient: {
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    ...typography.button,
+    color: colors.white,
+    fontSize: 18,
+  },
+  secondaryButton: {
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  secondaryButtonText: {
+    ...typography.button,
+    color: colors.textSecondary,
   },
 });
+
+export default OnboardingScreen;
 

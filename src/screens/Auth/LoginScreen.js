@@ -1,170 +1,207 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import {
   View,
+  Text,
+  TextInput,
+  TouchableOpacity,
   StyleSheet,
-  ScrollView,
+  SafeAreaView,
+  Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Image,
 } from 'react-native';
-import { Text, TextInput, Button } from 'react-native-paper';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../../services/firebase';
-import { AuthContext } from '../../contexts/AuthContext';
-import { colors } from '../../styles/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useAuth } from '../../contexts/AuthContext';
+import { colors, spacing, typography, borderRadius } from '../../styles/theme';
 
-export default function LoginScreen({ navigation }) {
+const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const { setUser } = useContext(AuthContext);
+  const { signIn } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
-      setError('이메일과 비밀번호를 입력해주세요.');
+      Alert.alert('알림', '이메일과 비밀번호를 입력해주세요.');
       return;
     }
 
     setLoading(true);
-    setError('');
-
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      setUser(userCredential.user);
+      await signIn(email, password);
     } catch (error) {
       console.error('Login error:', error);
-      setError('로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.');
+      Alert.alert(
+        '로그인 실패',
+        error.code === 'auth/invalid-credential'
+          ? '이메일 또는 비밀번호가 올바르지 않습니다.'
+          : '로그인 중 오류가 발생했습니다.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <Text style={styles.logo}>MOMENTUM</Text>
-          <Text style={styles.subtitle}>틈새 시간을 회복의 시간으로</Text>
-        </View>
-
-        <View style={styles.form}>
-          <TextInput
-            label="이메일"
-            value={email}
-            onChangeText={setEmail}
-            mode="outlined"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            style={styles.input}
-          />
-
-          <TextInput
-            label="비밀번호"
-            value={password}
-            onChangeText={setPassword}
-            mode="outlined"
-            secureTextEntry
-            style={styles.input}
-          />
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          <Button
-            mode="contained"
-            onPress={handleLogin}
-            loading={loading}
-            disabled={loading}
-            style={styles.button}
-          >
-            로그인
-          </Button>
-
-          <Button
-            mode="outlined"
-            onPress={() => navigation.navigate('SignUp')}
-            style={styles.button}
-          >
-            회원가입
-          </Button>
-
-          <View style={styles.divider}>
-            <Text style={styles.dividerText}>또는</Text>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+      >
+        <View style={styles.content}>
+          {/* 헤더 */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+            >
+              <Text style={styles.backButtonText}>← 뒤로</Text>
+            </TouchableOpacity>
+            <Text style={styles.title}>로그인</Text>
+            <Text style={styles.subtitle}>다시 만나서 반가워요</Text>
           </View>
 
-          <Button
-            mode="outlined"
-            icon="google"
-            onPress={() => {}}
-            style={styles.socialButton}
-          >
-            Google로 계속하기
-          </Button>
+          {/* 입력 폼 */}
+          <View style={styles.form}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>이메일</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="이메일을 입력하세요"
+                placeholderTextColor={colors.textMuted}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
 
-          <Button
-            mode="outlined"
-            icon="apple"
-            onPress={() => {}}
-            style={styles.socialButton}
-          >
-            Apple로 계속하기
-          </Button>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>비밀번호</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="비밀번호를 입력하세요"
+                placeholderTextColor={colors.textMuted}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+              />
+            </View>
+
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={handleLogin}
+              disabled={loading}
+            >
+              <LinearGradient
+                colors={[colors.primary, colors.primaryLight]}
+                style={styles.buttonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.white} />
+                ) : (
+                  <Text style={styles.primaryButtonText}>로그인</Text>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+
+          {/* 회원가입 링크 */}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>아직 계정이 없으신가요? </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
+              <Text style={styles.footerLink}>회원가입</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.lightGray,
+    backgroundColor: colors.background,
   },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
+  keyboardView: {
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
   header: {
-    alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: spacing.xxl,
   },
-  logo: {
-    fontSize: 48,
-    fontWeight: 'bold',
+  backButton: {
+    marginBottom: spacing.lg,
+  },
+  backButtonText: {
     color: colors.primary,
-    marginBottom: 10,
+    fontSize: 16,
+  },
+  title: {
+    ...typography.h1,
+    marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: 16,
-    color: colors.darkGray,
+    ...typography.bodySecondary,
   },
   form: {
-    width: '100%',
+    gap: spacing.lg,
+  },
+  inputGroup: {
+    gap: spacing.sm,
+  },
+  label: {
+    ...typography.body,
+    fontSize: 14,
+    fontWeight: '600',
   },
   input: {
-    marginBottom: 15,
+    backgroundColor: colors.backgroundCard,
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    color: colors.text,
+    fontSize: 16,
   },
-  button: {
-    marginBottom: 10,
+  primaryButton: {
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    marginTop: spacing.md,
   },
-  socialButton: {
-    marginBottom: 10,
-  },
-  errorText: {
-    color: colors.error,
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  divider: {
+  buttonGradient: {
+    paddingVertical: spacing.md,
     alignItems: 'center',
-    marginVertical: 20,
   },
-  dividerText: {
-    color: colors.gray,
+  primaryButtonText: {
+    ...typography.button,
+    color: colors.white,
+    fontSize: 18,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: spacing.xl,
+  },
+  footerText: {
+    ...typography.bodySecondary,
+  },
+  footerLink: {
+    ...typography.body,
+    color: colors.primary,
+    fontWeight: '600',
   },
 });
+
+export default LoginScreen;
 

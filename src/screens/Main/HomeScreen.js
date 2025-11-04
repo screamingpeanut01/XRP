@@ -1,396 +1,364 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React from 'react';
 import {
   View,
-  StyleSheet,
-  ScrollView,
+  Text,
   TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
   Dimensions,
 } from 'react-native';
-import { Text, Card, Button, ProgressBar } from 'react-native-paper';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../../services/firebase';
-import { colors } from '../../styles/theme';
-import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useAuth } from '../../contexts/AuthContext';
+import { colors, spacing, typography, borderRadius, shadows } from '../../styles/theme';
+import { sessionDurations, sessionTags, calculateLevel } from '../../utils/meditationHelpers';
 
 const { width } = Dimensions.get('window');
 
-const MEDITATION_DURATIONS = [
-  { duration: 1, label: '1분', icon: 'clock-fast', color: colors.tertiary },
-  { duration: 3, label: '3분', icon: 'clock', color: colors.secondary },
-  { duration: 5, label: '5분', icon: 'clock-outline', color: colors.primary },
-];
+const HomeScreen = ({ navigation }) => {
+  const { userProfile } = useAuth();
 
-const SITUATION_TAGS = [
-  { id: 'pre-meeting', label: '회의 전 긴장', icon: 'briefcase', color: '#FF6B6B' },
-  { id: 'focus-boost', label: '오후 집중 부스트', icon: 'lightning-bolt', color: '#FFA500' },
-  { id: 'sleep', label: '잠들기 전', icon: 'sleep', color: '#4A90E2' },
-  { id: 'stress', label: '스트레스 해소', icon: 'heart-pulse', color: '#9B59B6' },
-  { id: 'energy', label: '에너지 충전', icon: 'battery-charging', color: '#2ECC71' },
-];
-
-export default function HomeScreen({ navigation }) {
-  const [userData, setUserData] = useState(null);
-  const [selectedDuration, setSelectedDuration] = useState(3);
-  const [selectedTag, setSelectedTag] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    loadUserData();
-  }, []);
-
-  const loadUserData = async () => {
-    try {
-      const user = auth.currentUser;
-      if (user) {
-        const docRef = doc(db, 'users', user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setUserData(docSnap.data());
-        }
-      }
-    } catch (error) {
-      console.error('Error loading user data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDurationSelect = (duration) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedDuration(duration);
-  };
-
-  const handleTagSelect = (tagId) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedTag(tagId === selectedTag ? null : tagId);
-  };
-
-  const handleStartSession = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    navigation.navigate('MeditationSession', {
-      duration: selectedDuration,
-      tag: selectedTag,
-    });
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <Text>로딩 중...</Text>
-      </View>
-    );
-  }
-
-  const progressToNextLevel = userData ? (userData.momentumPoints % 100) / 100 : 0;
+  const level = userProfile ? calculateLevel(userProfile.momentumPoints || 0) : 1;
+  const points = userProfile?.momentumPoints || 0;
 
   return (
-    <ScrollView style={styles.container}>
-      {/* 헤더 */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>안녕하세요, {userData?.nickname || '사용자'}님</Text>
-          <Text style={styles.subGreeting}>오늘도 마음챙김의 시간을 가져보세요 🌸</Text>
-        </View>
-        <TouchableOpacity style={styles.notificationIcon}>
-          <Icon name="bell-outline" size={24} color={colors.darkGray} />
-        </TouchableOpacity>
-      </View>
-
-      {/* 레벨 및 포인트 카드 */}
-      <Card style={styles.levelCard}>
-        <Card.Content>
-          <View style={styles.levelHeader}>
-            <View>
-              <Text style={styles.levelLabel}>레벨 {userData?.level || 1}</Text>
-              <Text style={styles.pointsLabel}>{userData?.momentumPoints || 0} MP</Text>
-            </View>
-            <View style={styles.statsContainer}>
-              <View style={styles.statItem}>
-                <Icon name="clock-outline" size={20} color={colors.primary} />
-                <Text style={styles.statText}>{userData?.totalMeditationTime || 0}분</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Icon name="check-circle" size={20} color={colors.success} />
-                <Text style={styles.statText}>{userData?.meditationCount || 0}회</Text>
-              </View>
-            </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* 헤더 */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>안녕하세요,</Text>
+            <Text style={styles.username}>{userProfile?.nickname || 'User'}님</Text>
           </View>
-          <ProgressBar
-            progress={progressToNextLevel}
-            color={colors.primary}
-            style={styles.progressBar}
-          />
-          <Text style={styles.progressText}>
-            다음 레벨까지 {100 - (userData?.momentumPoints % 100 || 0)} MP
-          </Text>
-        </Card.Content>
-      </Card>
-
-      {/* Quick Session 선택 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Session 시작</Text>
-        <View style={styles.durationContainer}>
-          {MEDITATION_DURATIONS.map((item) => (
-            <TouchableOpacity
-              key={item.duration}
-              style={[
-                styles.durationButton,
-                selectedDuration === item.duration && styles.durationButtonActive,
-                { backgroundColor: selectedDuration === item.duration ? item.color : colors.white },
-              ]}
-              onPress={() => handleDurationSelect(item.duration)}
-            >
-              <Icon
-                name={item.icon}
-                size={32}
-                color={selectedDuration === item.duration ? colors.white : item.color}
-              />
-              <Text
-                style={[
-                  styles.durationLabel,
-                  selectedDuration === item.duration && styles.durationLabelActive,
-                ]}
-              >
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          <TouchableOpacity
+            style={styles.profileButton}
+            onPress={() => navigation.navigate('Profile')}
+          >
+            <Text style={styles.profileEmoji}>👤</Text>
+          </TouchableOpacity>
         </View>
-      </View>
 
-      {/* 상황 태그 선택 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>지금 어떤 순간인가요?</Text>
-        <View style={styles.tagsContainer}>
-          {SITUATION_TAGS.map((tag) => (
-            <TouchableOpacity
-              key={tag.id}
-              style={[
-                styles.tagButton,
-                selectedTag === tag.id && styles.tagButtonActive,
-                { borderColor: tag.color },
-                selectedTag === tag.id && { backgroundColor: tag.color },
-              ]}
-              onPress={() => handleTagSelect(tag.id)}
-            >
-              <Icon
-                name={tag.icon}
-                size={20}
-                color={selectedTag === tag.id ? colors.white : tag.color}
-              />
-              <Text
-                style={[
-                  styles.tagLabel,
-                  { color: selectedTag === tag.id ? colors.white : tag.color },
-                ]}
-              >
-                {tag.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      {/* 시작 버튼 */}
-      <Button
-        mode="contained"
-        onPress={handleStartSession}
-        style={styles.startButton}
-        contentStyle={styles.startButtonContent}
-        labelStyle={styles.startButtonLabel}
-      >
-        명상 시작하기
-      </Button>
-
-      {/* 오늘의 퀘스트 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>오늘의 퀘스트</Text>
-        <Card style={styles.questCard}>
-          <Card.Content>
-            <View style={styles.questItem}>
-              <Icon name="trophy" size={24} color={colors.warning} />
-              <View style={styles.questInfo}>
-                <Text style={styles.questTitle}>3일 연속 명상</Text>
-                <Text style={styles.questDescription}>2/3 완료</Text>
-              </View>
-              <Text style={styles.questReward}>+50 MP</Text>
+        {/* 레벨 카드 */}
+        <View style={styles.levelCard}>
+          <LinearGradient
+            colors={[colors.primary, colors.primaryLight]}
+            style={styles.levelGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <View style={styles.levelInfo}>
+              <Text style={styles.levelLabel}>현재 레벨</Text>
+              <Text style={styles.levelNumber}>{level}</Text>
             </View>
-          </Card.Content>
-        </Card>
-      </View>
-    </ScrollView>
+            <View style={styles.pointsInfo}>
+              <Text style={styles.pointsLabel}>Momentum Points</Text>
+              <Text style={styles.pointsNumber}>{points}</Text>
+            </View>
+          </LinearGradient>
+        </View>
+
+        {/* Quick Actions */}
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={styles.quickActionButton}
+            onPress={() => navigation.navigate('ZenGarden')}
+          >
+            <Text style={styles.quickActionEmoji}>🌳</Text>
+            <Text style={styles.quickActionText}>Zen Garden</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickActionButton}
+            onPress={() => navigation.navigate('Stats')}
+          >
+            <Text style={styles.quickActionEmoji}>📊</Text>
+            <Text style={styles.quickActionText}>통계</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* 세션 시작 섹션 */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>빠른 세션 시작</Text>
+          <Text style={styles.sectionSubtitle}>
+            원하는 시간을 선택하세요
+          </Text>
+          <View style={styles.durationGrid}>
+            {sessionDurations.map((duration) => (
+              <SessionDurationCard
+                key={duration.value}
+                duration={duration}
+                onPress={() =>
+                  navigation.navigate('MeditationSession', {
+                    duration: duration.value,
+                  })
+                }
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* 상황별 세션 */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>상황별 명상</Text>
+          <Text style={styles.sectionSubtitle}>
+            지금 어떤 상황인가요?
+          </Text>
+          <View style={styles.tagsContainer}>
+            {Object.entries(sessionTags).map(([key, tag]) => (
+              <TouchableOpacity
+                key={key}
+                style={[styles.tagButton, { borderColor: tag.color }]}
+                onPress={() =>
+                  navigation.navigate('MeditationSession', {
+                    duration: 3,
+                    tag: key,
+                  })
+                }
+              >
+                <Text style={styles.tagEmoji}>{tag.icon}</Text>
+                <Text style={styles.tagLabel}>{tag.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* 통계 미리보기 */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>오늘의 활동</Text>
+          <View style={styles.statsPreview}>
+            <StatsPreviewItem
+              label="총 세션"
+              value={userProfile?.totalSessions || 0}
+              emoji="🧘"
+            />
+            <StatsPreviewItem
+              label="총 시간"
+              value={`${userProfile?.totalMeditationTime || 0}분`}
+              emoji="⏱️"
+            />
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
-}
+};
+
+const SessionDurationCard = ({ duration, onPress }) => (
+  <TouchableOpacity style={styles.durationCard} onPress={onPress}>
+    <LinearGradient
+      colors={[colors.backgroundCard, colors.primaryDark]}
+      style={styles.durationGradient}
+    >
+      <Text style={styles.durationValue}>{duration.value}분</Text>
+      <Text style={styles.durationDescription}>{duration.description}</Text>
+      <View style={styles.durationButton}>
+        <Text style={styles.durationButtonText}>시작 →</Text>
+      </View>
+    </LinearGradient>
+  </TouchableOpacity>
+);
+
+const StatsPreviewItem = ({ label, value, emoji }) => (
+  <View style={styles.statsPreviewItem}>
+    <Text style={styles.statsPreviewEmoji}>{emoji}</Text>
+    <Text style={styles.statsPreviewValue}>{value}</Text>
+    <Text style={styles.statsPreviewLabel}>{label}</Text>
+  </View>
+);
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.lightGray,
+    backgroundColor: colors.background,
+  },
+  scrollView: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
-    paddingTop: 60,
-    backgroundColor: colors.white,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
   greeting: {
+    ...typography.bodySecondary,
+    fontSize: 16,
+  },
+  username: {
+    ...typography.h2,
+    fontSize: 28,
+  },
+  profileButton: {
+    width: 50,
+    height: 50,
+    backgroundColor: colors.backgroundCard,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: colors.primary,
+  },
+  profileEmoji: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: colors.darkGray,
-  },
-  subGreeting: {
-    fontSize: 14,
-    color: colors.gray,
-    marginTop: 5,
-  },
-  notificationIcon: {
-    padding: 5,
   },
   levelCard: {
-    margin: 20,
-    marginTop: 10,
-    backgroundColor: colors.white,
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.md,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+    ...shadows.medium,
   },
-  levelHeader: {
+  levelGradient: {
+    padding: spacing.lg,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 15,
+  },
+  levelInfo: {
+    flex: 1,
   },
   levelLabel: {
-    fontSize: 20,
+    color: colors.white,
+    fontSize: 14,
+    opacity: 0.9,
+  },
+  levelNumber: {
+    color: colors.white,
+    fontSize: 48,
     fontWeight: 'bold',
-    color: colors.primary,
+    marginTop: spacing.xs,
+  },
+  pointsInfo: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
   },
   pointsLabel: {
-    fontSize: 16,
-    color: colors.gray,
-    marginTop: 5,
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    gap: 15,
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  statText: {
-    fontSize: 14,
-    color: colors.darkGray,
-  },
-  progressBar: {
-    height: 8,
-    borderRadius: 4,
-    marginBottom: 5,
-  },
-  progressText: {
+    color: colors.white,
     fontSize: 12,
-    color: colors.gray,
-    textAlign: 'right',
+    opacity: 0.9,
+  },
+  pointsNumber: {
+    color: colors.white,
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginTop: spacing.xs,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  quickActionButton: {
+    flex: 1,
+    backgroundColor: colors.backgroundCard,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  quickActionEmoji: {
+    fontSize: 32,
+  },
+  quickActionText: {
+    ...typography.body,
+    fontSize: 14,
   },
   section: {
-    padding: 20,
-    paddingTop: 10,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.xl,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.darkGray,
-    marginBottom: 15,
+    ...typography.h3,
+    marginBottom: spacing.xs,
   },
-  durationContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  sectionSubtitle: {
+    ...typography.bodySecondary,
+    marginBottom: spacing.md,
+  },
+  durationGrid: {
+    gap: spacing.md,
+  },
+  durationCard: {
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+    ...shadows.medium,
+  },
+  durationGradient: {
+    padding: spacing.lg,
+  },
+  durationValue: {
+    ...typography.h2,
+    fontSize: 32,
+    color: colors.primary,
+  },
+  durationDescription: {
+    ...typography.bodySecondary,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   durationButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    marginHorizontal: 5,
-    borderRadius: 15,
-    backgroundColor: colors.white,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.sm,
   },
-  durationButtonActive: {
-    elevation: 4,
-    shadowOpacity: 0.2,
-  },
-  durationLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginTop: 10,
-  },
-  durationLabelActive: {
+  durationButtonText: {
     color: colors.white,
+    fontWeight: '600',
   },
   tagsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: spacing.sm,
   },
   tagButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 20,
+    backgroundColor: colors.backgroundCard,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
     borderWidth: 2,
-    backgroundColor: colors.white,
-    gap: 8,
+    gap: spacing.xs,
   },
-  tagButtonActive: {
-    backgroundColor: colors.primary,
+  tagEmoji: {
+    fontSize: 18,
   },
   tagLabel: {
+    ...typography.body,
     fontSize: 14,
-    fontWeight: '600',
   },
-  startButton: {
-    marginHorizontal: 20,
-    marginVertical: 10,
-    borderRadius: 12,
-  },
-  startButtonContent: {
-    paddingVertical: 8,
-  },
-  startButtonLabel: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  questCard: {
-    backgroundColor: colors.white,
-  },
-  questItem: {
+  statsPreview: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
+    gap: spacing.md,
   },
-  questInfo: {
+  statsPreviewItem: {
     flex: 1,
+    backgroundColor: colors.backgroundCard,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    alignItems: 'center',
   },
-  questTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.darkGray,
+  statsPreviewEmoji: {
+    fontSize: 32,
+    marginBottom: spacing.sm,
   },
-  questDescription: {
-    fontSize: 14,
-    color: colors.gray,
-    marginTop: 2,
+  statsPreviewValue: {
+    ...typography.h3,
+    fontSize: 24,
   },
-  questReward: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.success,
+  statsPreviewLabel: {
+    ...typography.bodySecondary,
+    fontSize: 12,
+    marginTop: spacing.xs,
   },
 });
+
+export default HomeScreen;
 
